@@ -1,0 +1,103 @@
+
+services:
+    frontend:
+        build: ./frontend
+        container_name: frontend_container
+        expose:
+            - "3000"
+        networks:
+            - app-network
+        volumes:
+            - ./frontend:/app
+            - /app/node_modules
+        environment:
+            - NODE_ENV=development
+        depends_on:
+            - backend
+    backend:
+        build: ./backend
+        container_name: backend_container
+        # restart: always
+        expose:
+            - "8000"
+        networks:
+            - app-network
+        env_file:
+            - ./.env
+        volumes:
+            - ./backend:/app
+            - /app/node_modules
+        depends_on:
+            - db
+    nginx:
+        build: ./nginx
+        container_name: nginx_container
+        # restart: always
+        ports:
+            - "443:443"
+        networks:
+            - app-network
+        depends_on:
+            - frontend
+            - backend
+            - db
+    # db:
+    #     image: postgres:15
+    #     container_name: postgres_container
+    #     restart: always
+    #     env_file:
+    #         - ./.env
+    #     expose:
+    #         - "5432"
+    #     networks:
+    #         - app-network
+    #     volumes:
+    #         - ./postgresql:/var/lib/postgresql/data
+    #         - ./backend/seed.sql:/docker-entrypoint-initdb.d/seed.sql
+    #     environment:
+    #         POSTGRES_HOST_AUTH_METHOD: trust
+    #     command: |
+    #         postgres -c listen_addresses='*'
+        
+
+    db:
+        image: postgres:15
+        container_name: postgres_container
+        restart: always
+        env_file:
+            - ./.env
+        expose:
+            - "5432"
+        networks:
+            - app-network
+        volumes:
+            - ./postgresql:/var/lib/postgresql/data
+            - ./backend/seed.sql:/docker-entrypoint-initdb.d/seed.sql  # This line is important
+        environment:
+            POSTGRES_HOST_AUTH_METHOD: trust
+        command: |
+            postgres -c listen_addresses='*'
+            
+    peerjs:
+        build: ./peerjs
+        container_name: peerjs_container
+        expose:
+            - "3001"
+        restart: always
+        networks:
+            - app-network
+    pgadmin:
+      image: dpage/pgadmin4
+      container_name: pgadmin_container
+      env_file:
+        - ./.env
+      ports:
+        - "5050:80"
+      depends_on:
+        - db
+      networks:
+        - app-network
+
+networks:
+  app-network:
+    driver: bridge

@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  # frontend:
+  #   build: ./frontend
+  #   container_name: frontend_container
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - ./frontend:/app
+  #     - /app/node_modules
+  #   environment:
+  #     - NODE_ENV=development
+  backend:
+    build: ./backend
+    container_name: backend_container
+    restart: always
+    ports:
+      - "3000:3000"
+    # depends_on:
+    #   - db
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+  # db:
+  #   image: postgres:15
+  #   container_name: my_postgres
+  #   restart: always
+  #   environment:
+  #     POSTGRES_USER: myuser
+  #     POSTGRES_PASSWORD: mypassword
+  #     POSTGRES_DB: mydb
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - ./postgresql:/var/lib/postgresql/data
