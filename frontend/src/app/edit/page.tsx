@@ -15,10 +15,16 @@ import { SelectGroup } from "@radix-ui/react-select"
 import { useEffect } from "react"
 import { useParams } from "next/navigation";
 import { fetchWithAuth } from "@/utils/fetchWithAuth";
-import Location from "@/components/Location/Location"
+// import Location from "@/components/Location/Location"
 import { Position } from "@/components/Location/Location";
 import InterestTagSelector from "../../components/Search/InterestTagSelector"
 import { INTERESTS } from "../../components/Search/FilterForm";
+import dynamic from "next/dynamic";
+
+const Location = dynamic(
+  () => import("@/components/Location/Location"),
+  { ssr: false }
+);
 
 import {
   AlertDialog,
@@ -202,56 +208,6 @@ export default function EditProfilePage() {
     setPhotos(photos.filter((_, i) => i !== index))
   }
 
-  // const handleSubmit = async (e: React.FormEvent) => {
-  //   e.preventDefault();
-  //   setIsSubmitting(true);
-
-  //   const userId = localStorage.getItem("userId");
-  //   const method = isEditMode ? "PUT" : "POST";
-  //   console.log("Submitting profile data for userId:", userId, "with method:", method, "isEditMode:", isEditMode);
-  //   const url = isEditMode ? `/api/profile/update/${userId}` : `/api/profile/postProfile`;
-  //   console.log("send formData:", formData);
-
-  //   try {
-  //     const response = await fetchWithAuth(url, {
-  //       method,
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         authorization: `Bearer ${localStorage.getItem("token")}`,
-  //       },
-  //       body: JSON.stringify({
-  //         email: formData.email,
-  //         firstname: formData.firstname,
-  //         lastname: formData.lastname,
-  //         age: Number(formData.age),
-  //         lat: position?.lat ?? formData.lat,
-  //         lng: position?.lng ?? formData.lng,
-  //         city: position?.city ?? formData.city,
-  //         country: position?.country ?? formData.country,
-  //         gender: formData.gender,
-  //         preferences: formData.preferences,
-  //         interests: selectedTags,
-  //         photos,
-  //         biography: formData.biography,
-  //       })
-  //     });
-
-  //     console.log("Profile submission response:", response);
-  //     if (response.ok) {
-  //       router.push(`/home`);
-  //     }
-  //     else {
-  //       console.error("Failed to submit profile:", response.status);
-  //       alert("Failed to save profile. Please try again.");
-  //     }
-  //   } catch (error) {
-  //     console.error("Error submitting profile:", error);
-  //     alert("Error saving profile. Please try again.");
-  //   } finally {
-  //     setIsSubmitting(false);
-  //   }
-  // };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -355,6 +311,8 @@ export default function EditProfilePage() {
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
+              onClick={handleCancel}
+              disabled={isCancel}
               className="bg-rose-200 border border-rose-400 hover:bg-rose-500 text-black px-10"
             >
               Cancel

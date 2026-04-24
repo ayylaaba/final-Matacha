@@ -8,19 +8,43 @@ import { Server } from "socket.io";
 import cookieParser from "cookie-parser";
 import jwt from 'jsonwebtoken';
 import { seedUsersIfNeeded } from './seedUsers.js';
+import passport from "./config/passport.js";
+import session from "express-session";
+import oauthRoutes from "./routes/oauth.js";
+
 
 dotenv.config();
 const PORT = process.env.EXPRESS_PORT || 8000;
 
 const app = express();
-app.use(express.json());
+
+
+// app.use(express.json());
+// app.use(cookieParser());
+// const server = createServer(app);
+// app.use(express.json({ limit: "50mb" }));
+// app.use(express.urlencoded({ limit: "50mb", extended: true }));
+
+
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 app.use(cookieParser());
 
 const server = createServer(app);
 
+app.use(
+    session({
+      secret: "oauth_secret",
+      resave: false,
+      saveUninitialized: false,
+    })
+);
+
+
+
 // Initialize socket.io Server
-export const io = new Server(server, {
+export const io = new Server(server, { 
     cors: {
         origin: "http://localhost:3000",
     },
@@ -216,6 +240,10 @@ io.on("connection", async (socket) => {
 });
 
 app.use("/api", routes);
+
+app.use(passport.initialize());
+app.use(passport.session());
+app.use("/api/auth", oauthRoutes);
 
 server.listen(PORT, async () => {
   console.log(`🚀 Server running on port ${PORT}`);

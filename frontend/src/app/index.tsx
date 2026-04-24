@@ -66,7 +66,7 @@ type ProfileProps = {
     id: number
     username: string
     imageUrl: string
-  }
+}
 
 export function ProfileAvatar({ id, username, imageUrl }: ProfileProps) {
     const initials = username
@@ -83,12 +83,12 @@ export function ProfileAvatar({ id, username, imageUrl }: ProfileProps) {
 
             {/* Avatar on right */}
             <Avatar className="h-10 w-10">
-            <Link href={`/profile/${id}`}>
-                <AvatarImage src={imageUrl} alt={username} />
-            </Link>
-            <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-                {initials}
-            </AvatarFallback>
+                <Link href={`/profile/${id}`}>
+                    <AvatarImage src={imageUrl} alt={username} />
+                </Link>
+                <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                    {initials}
+                </AvatarFallback>
             </Avatar>
         </div>
     );
@@ -106,10 +106,15 @@ function TopNavbar({ this_user, profileIcon }: { this_user: any | null; profileI
                 </Link>
             </div>
             <SearchBar />
-            <ProfileAvatar
+            {/* <ProfileAvatar
                 id={this_user?.id}
                 username={this_user?.username}
                 imageUrl={profileIcon}
+            /> */}
+            <ProfileAvatar
+                id={this_user?.id}
+                username={`${this_user?.firstname ?? ""} ${this_user?.lastname ?? ""}`}
+                imageUrl={this_user?.icon || profileIcon}
             />
         </div>
     )
@@ -153,6 +158,16 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
     const router = useRouter(); // Initialize the router
 
     useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const userIdFromUrl = params.get("userId");
+
+        if (userIdFromUrl) {
+            console.log("Saving OAuth userId:", userIdFromUrl);
+            localStorage.setItem("userId", userIdFromUrl);
+        }
+    }, []);
+
+    useEffect(() => {
         console.log("🔄 Checking profile completion status...");
 
         const authPages = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'];
@@ -166,10 +181,27 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
         const checkProfileStatus = async () => {
             try {
                 setIsCheckingProfile(true); // ✅ Start loading
-                const userId = localStorage.getItem('userId');
+                // const userId = localStorage.getItem('userId');
+
+                // if (!userId) {
+                //     router.push('/login');
+                //     setIsCheckingProfile(false);
+                //     return;
+                // }
+
+                let userId = localStorage.getItem("userId");
 
                 if (!userId) {
-                    router.push('/login');
+                    const params = new URLSearchParams(window.location.search);
+                    userId = params.get("userId");
+
+                    if (userId) {
+                        localStorage.setItem("userId", userId);
+                    }
+                }
+
+                if (!userId) {
+                    router.push("/login");
                     setIsCheckingProfile(false);
                     return;
                 }
@@ -185,20 +217,20 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
                 const userData = await userRes.json();
                 console.log("📊 User data received in checkProfileStatus:", userData);
-                
+
                 const profileComplete = userData.isProfileComplete === true;
                 console.log("✅ Setting isProfileComplete to:", profileComplete);
-                
+
                 setIsProfileComplete(profileComplete);
                 setIsCheckingProfile(false); // ✅ End loading
-                
+
             } catch (error) {
                 console.error("❌ Error in checkProfileStatus:", error);
                 setIsProfileComplete(false);
                 setIsCheckingProfile(false);
             }
         };
-        
+
         checkProfileStatus();
     }, [path, router]);
     const NewNotificationtoast = (data: NotificationInterface) => {
@@ -331,10 +363,25 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
         try {
             console.log("user id localstorage:", localStorage.getItem("userId"));
             const token = localStorage.getItem("token");
-            const socket = io(process.env.APP_PUBLIC_URL, {
-                transports: ["websocket", "polling"],
+
+            if (!token) {
+                console.log("⚠️ No token found, skipping socket connection");
+                return;
+            }
+
+            const socket = io(process.env.NEXT_PUBLIC_APP_URL as string, {
+                transports: ["websocket"],
                 auth: { token },
             });
+
+            socket.on("connect", () => {
+                console.log("✅ Socket.io Connected:", socket.id);
+            });
+
+            socket.on("connect_error", (err) => {
+                console.error("❌ Socket connection error:", err.message);
+            });
+
 
             socket.on("connect", () => console.log("✅ Socket.io Connected:", socket.id));
             socket.on("connect_error", err => console.error("❌ Connection error:", err.message));
@@ -370,20 +417,43 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
                 //     setthis_user(data);
                 //     console.log(data);
                 // })
+                // .then(async (data) => {
+                //     const profileRes = await fetch(`/api/profile/${data.id}`);
+                //     let profileIcon = "";
+
+                //     if (profileRes.ok) {
+                //         const profileData = await profileRes.json();
+                //         console.log("Profile data:", profileData);
+
+                //         profileIcon = profileData.icon || profileData.photos?.[0] || "";
+                //     }
+
+                //     setthis_user({
+                //         ...data,
+                //         icon: profileIcon, // override icon here
+                //     });
+                // })
                 .then(async (data) => {
                     const profileRes = await fetch(`/api/profile/${data.id}`);
+                    console.log("User data:", data);
+                    console.log("Profile response:", profileRes);
+                    console.log("---------------------------------------");
+                    console.log("---------------------------------------");
+                    console.log("---------------------------------------");
+                    console.log("---------------------------------------");
+                    console.log("---------------------------------------");
                     let profileIcon = "";
-                
+                    const profileUsername = `${data.firstname ?? ""} ${data.lastname ?? ""}`;
+
                     if (profileRes.ok) {
                         const profileData = await profileRes.json();
-                        console.log("Profile data:", profileData);
-                
                         profileIcon = profileData.icon || profileData.photos?.[0] || "";
                     }
-                
+
                     setthis_user({
                         ...data,
-                        icon: profileIcon, // override icon here
+                        username: profileUsername,
+                        icon: profileIcon,
                     });
                 })
                 .catch((error) => {
@@ -406,8 +476,8 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
         console.log("path:", path);
         // If profile is NOT complete → first-time setup → no layout
         if (!isProfileComplete) {
-        console.log("🚫 No layout - first time setup");
-          return <>{children}</>; // No layout for first-time setup
+            console.log("🚫 No layout - first time setup");
+            return <>{children}</>; // No layout for first-time setup
         }
         console.log("✅ With layout - editing existing profile");
     }

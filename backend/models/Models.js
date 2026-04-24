@@ -30,7 +30,7 @@ const Models = {
     email: EmailField({ unique: true, maxLength: 100 }),
     password: CharField({ maxLength: 100 }),
     is_active: BooleanField({ defaultValue: false }),
-    icon: CharField({ maxLength: 100 }),
+    icon: TextField(),
     location: ForeignField("Location", "id", "SET NULL"),
     created_at: DateTimeField({ autoNow: true }),
     peerjsid: CharField({ maxLength: 100 }),
@@ -59,7 +59,7 @@ const Models = {
     preferences: CharField({ maxLength: 100 }),
     gender: CharField({ maxLength: 100 }),
     interests: TextField(),
-    icon: CharField({ maxLength: 100 }),
+    icon: TextField(),
     profileviews: IntegerField({ defaultValue: 0 }), // ✅ ADD THIS
     ProfileLikes: IntegerField({ defaultValue: 0 }), // ✅ ADD THIS
     famerating: IntegerField({ defaultValue: 0 }), // ✅ ADD THIS

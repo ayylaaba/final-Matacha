@@ -127,10 +127,15 @@ const Login = () => {
         </div>
         <div className='flex flex-row row-2 justify-center items-center mt-4'>
           <div>
-            <button className='w-40 h-15 border border-gray-300 rounded-xl flex items-center justify-center mr-4 mt-4 hover:shadow-md transition'>
+            <button
+              onClick={() => {
+                window.location.href = "/api/auth/google";
+         }}
+              className="w-40 h-15 border border-gray-300 rounded-xl flex items-center justify-center mr-4 mt-4 hover:shadow-md transition"
+            >
               <div className="flex items-center gap-2 p-2">
                 <FcGoogle />
-                <span className='text-gray-600 font-semibold'>Google</span>
+                <span className="text-gray-600 font-semibold">Google</span>
               </div>
             </button>
           </div>

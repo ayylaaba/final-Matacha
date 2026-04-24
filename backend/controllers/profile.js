@@ -201,6 +201,7 @@ export const PostProfile = async (req, res) => {
       interests: JSON.stringify(interests || []), // ✅ same as photos
       photos: JSON.stringify(photos || []),
       biography,
+      icon: photos?.[0] || "",   // ✅ ADD THIS
     });
 
     console.log("✅ Profile created with ID:", newProfile.id);
