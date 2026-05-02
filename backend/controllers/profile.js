@@ -22,10 +22,67 @@ const calculateFameRating = (profile) => {
   return Number(Math.min(fameRating, 5).toFixed(1)); // Cap at 5
 };
 
+// export const GetProfile = async (req, res) => {
+//   try {
+//     // id with jwt
+//     const id = req.params.id; // or req.params.id if passed as URL param
+//     const userId = req.user.id;
+
+//     if (!id) {
+//       return res.status(400).send("Id is required");
+//     }
+
+//     const profile = await Models.Profile.findById(id);
+//     if (!profile) {
+//       return res.status(404).send("Profile not founddd ------------------- ");
+//     }
+
+//     // Only parse if it's a valid JSON string
+//     try {
+//       profile.photos =
+//         typeof profile.photos === "string"
+//           ? JSON.parse(profile.photos)
+//           : profile.photos || [];
+//     } catch (err) {
+//       profile.photos = []; // fallback if stored value is not valid JSON
+//     }
+
+//     try {
+//       profile.interests =
+//         typeof profile.interests === "string"
+//           ? JSON.parse(profile.interests)
+//           : profile.interests || [];
+//     } catch {
+//       profile.interests = [];
+//     }
+//     profile.famerating = calculateFameRating(profile);
+
+//     // Check if user is hidden/banned
+//     const user = await Models.User.findById(id);
+//     if (user.is_hidden) {
+//       return res.status(404).send("Profile not available");
+//     }
+//     // 🔥 GET USER ONLINE STATUS
+//     const onlineStatus = getOnlineStatus(user);
+//     // Add connection status and online status to profile response
+//     const profileWithStatus = {
+//       ...profile,
+//       isOnline: onlineStatus.isOnline, // 🔥 ADD ONLINE STATUS
+//       lastSeen: onlineStatus.lastSeen, // 🔥 ADD LAST SEEN
+//       onlineStatus: onlineStatus.status, // 🔥 ADD FORMATTED STATUS
+//     };
+
+//     res.status(200).json(profileWithStatus);
+//   } catch (err) {
+//     res.status(500).send("Server error");
+//   }
+// };
+
+const BASE_URL = process.env.APP_PUBLIC_URL || "https://localhost:443";
+
 export const GetProfile = async (req, res) => {
   try {
-    // id with jwt
-    const id = req.params.id; // or req.params.id if passed as URL param
+    const id = req.params.id;
     const userId = req.user.id;
 
     if (!id) {
@@ -33,47 +90,78 @@ export const GetProfile = async (req, res) => {
     }
 
     const profile = await Models.Profile.findById(id);
+
     if (!profile) {
-      return res.status(404).send("Profile not founddd ------------------- ");
+      return res.status(404).send("Profile not found");
     }
-    // Only parse if it's a valid JSON string
+
+    // ✅ Parse photos safely
+    let photos = [];
     try {
-      profile.photos =
+      photos =
         typeof profile.photos === "string"
           ? JSON.parse(profile.photos)
           : profile.photos || [];
-    } catch (err) {
-      profile.photos = []; // fallback if stored value is not valid JSON
+    } catch {
+      photos = [];
     }
 
+    // ✅ 🔥 IMPORTANT: convert to FULL URL
+    photos = photos.map((photo) => {
+      if (!photo) return "";
+      return photo.startsWith("http")
+        ? photo
+        : `${BASE_URL}${photo}`;
+    });
+
+    // ✅ Fix icon too
+    let icon = profile.icon;
+    if (icon && !icon.startsWith("http")) {
+      icon = `${BASE_URL}${icon}`;
+    }
+
+    // ✅ Parse interests
+    let interests = [];
     try {
-      profile.interests =
+      interests =
         typeof profile.interests === "string"
           ? JSON.parse(profile.interests)
           : profile.interests || [];
     } catch {
-      profile.interests = [];
+      interests = [];
     }
-    profile.famerating = calculateFameRating(profile);
 
-    // Check if user is hidden/banned
+    // ✅ Calculate fame
+    const famerating = calculateFameRating(profile);
+
+    // ✅ Check hidden user
     const user = await Models.User.findById(id);
     if (user.is_hidden) {
       return res.status(404).send("Profile not available");
     }
-    // 🔥 GET USER ONLINE STATUS
+
+    // ✅ Online status
     const onlineStatus = getOnlineStatus(user);
-    // Add connection status and online status to profile response
+
+    // ✅ FINAL RESPONSE
     const profileWithStatus = {
       ...profile,
-      isOnline: onlineStatus.isOnline, // 🔥 ADD ONLINE STATUS
-      lastSeen: onlineStatus.lastSeen, // 🔥 ADD LAST SEEN
-      onlineStatus: onlineStatus.status, // 🔥 ADD FORMATTED STATUS
+
+      photos,        // ✅ fixed photos
+      icon,          // ✅ fixed icon
+      interests,
+      famerating,
+
+      isOnline: onlineStatus.isOnline,
+      lastSeen: onlineStatus.lastSeen,
+      onlineStatus: onlineStatus.status,
     };
 
-    res.status(200).json(profileWithStatus);
+    return res.status(200).json(profileWithStatus);
+
   } catch (err) {
-    res.status(500).send("Server error");
+    console.error("GetProfile error:", err);
+    return res.status(500).send("Server error");
   }
 };
 
@@ -113,7 +201,7 @@ export const PostProfile = async (req, res) => {
         location: location.id,
         firstname: firstname,
         lastname: lastname,
-        icon: photos[0] || "",
+        icon: photos?.[0] || "",
         age: age,
       });
       
@@ -173,13 +261,8 @@ export const PostProfile = async (req, res) => {
         message: "Interests must be an array",
       });
     }
-    if (!Array.isArray(photos)) {
-      console.log("❌ Photos is not an array");
-      return res.status(400).json({
-        error: "INVALID_PHOTOS",
-        message: "Photos must be an array",
-      });
-    }
+
+    const safePhotos = Array.isArray(photos) ? photos : [];
 
     if (!biography) {
       console.log("❌ Biography is missing");
@@ -201,7 +284,8 @@ export const PostProfile = async (req, res) => {
       interests: JSON.stringify(interests || []), // ✅ same as photos
       photos: JSON.stringify(photos || []),
       biography,
-      icon: photos?.[0] || "",   // ✅ ADD THIS
+      // icon: photos?.[0] || "",   // ✅ ADD THIS
+      icon: safePhotos[0] || "",
     });
 
     console.log("✅ Profile created with ID:", newProfile.id);
@@ -241,52 +325,6 @@ export const PostProfile = async (req, res) => {
     });
   }
 };
-
-// export const UpdateProfile = async (req, res) => {
-//   try {
-//     const { id } = req.params;
-//     const updates = req.body;
-
-//     console.log("📤 UpdateProfile called for id:", id);
-//     console.log("Update body:", updates);
-
-//     // optional: small validation (skip strict required fields)
-//     if (!id) return res.status(400).send("User ID is required");
-//     const { lat, lng, city, country, ...profileUpdates } = updates;
-
-//     // Update location if provided
-//     if (lat && lng) {
-//       const user = await Models.User.findById(id);
-//       if (user && user.location) {
-//         await Models.Location.updateById(user.location, {
-//           latitude: lat,
-//           longitude: lng,
-//           city: city,
-//           country: country,
-//         });
-//         console.log("📍 Location updated");
-//       }
-//     }
-
-//     // stringify arrays if necessary
-//     if (Array.isArray(updates.interests))
-//       updates.interests = JSON.stringify(updates.interests);
-//     if (Array.isArray(updates.photos))
-//       updates.photos = JSON.stringify(updates.photos);
-
-//     const updatedProfile = await Models.Profile.updateById(id, updates);
-
-//     console.log("✅ Profile updated:", updatedProfile);
-//     return res.status(200).json({
-//       message: "Profile updated successfully",
-//       profile: updatedProfile,
-//     });
-//   } catch (err) {
-//     console.error("❌ UpdateProfile error:", err);
-//     return res.status(500).send("Server error");
-//   }
-// };
-
 
 export const UpdateProfile = async (req, res) => {
   try {

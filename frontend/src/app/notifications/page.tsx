@@ -9,6 +9,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
+import { getImageUrl } from "@/utils/getImageUrl";
 
 // Example notification type
 type Notification = {
@@ -70,7 +71,16 @@ function NotificationRow({ notification }: {
         >
             <Avatar className="h-11 w-11">
                 {notification.from_icon ? (
-                <AvatarImage src={notification.from_icon} alt={notification.from_username} />
+                    
+                // <AvatarImage src={notification.from_icon} alt={notification.from_username} />
+                <AvatarImage
+                    src={getImageUrl(notification.from_icon)}
+                    alt={notification.from_username}
+                    onError={(e) => {
+                        console.log("❌ IMAGE LOAD ERROR:", notification.from_icon);
+                        (e.target as HTMLImageElement).src = "/default-avatar.png";
+                    }}
+                />
                 ) : (
                 <AvatarFallback className="flex items-center justify-center">
                     <User className="h-5 w-5" />
@@ -160,6 +170,21 @@ export default function NotificationsPage() {
             makeNotificationAsRead(newNotification.id);
         }
     }, [newNotification]);
+
+    // useEffect(() => {
+    //     if (newNotification) {
+    //         console.log("🔔 NEW NOTIFICATION:", newNotification);
+    
+    //         const fixedNotification = {
+    //             ...newNotification,
+    //             from_icon: getImageUrl(newNotification.from_icon),
+    //         };
+    
+    //         setNotifications((prev) => [fixedNotification, ...prev]);
+    
+    //         makeNotificationAsRead(newNotification.id);
+    //     }
+    // }, [newNotification]);
 
     const filtered = notifications.filter((n) => (filter === "all" ? true : n.type === filter));
 

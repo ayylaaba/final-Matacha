@@ -27,6 +27,7 @@ services:
         volumes:
             - ./backend:/app
             - /app/node_modules
+            - ./backend/uploads:/app/uploads
         depends_on:
             - db
     nginx:
@@ -41,6 +42,9 @@ services:
             - frontend
             - backend
             - db
+        volumes:
+            # - ./nginx:/etc/nginx/conf.d
+            - ./backend/uploads:/app/uploads
 
     db:
         image: postgres:15

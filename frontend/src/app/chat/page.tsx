@@ -7,8 +7,8 @@ import { GlobalContext } from "@/app/index";
 import { MessageCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Send, Phone } from "lucide-react";
-
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+
 
 export type MessageInterface = {
     id: number
@@ -125,12 +125,11 @@ function ChatArea ({ friends, setFriends, friend }: { friends: FriendInterface[]
     };
 
     useEffect(() => {
-        if (friend)
-        {
+        if (friend && this_user) {
             fetchMessages(friend);
             setInput(`from ${this_user.username} to ${friend.username}`);
         }
-    }, [friend]);
+    }, [friend, this_user]);
 
     // Auto-scroll when messages change
     useEffect(() => {
@@ -403,6 +402,7 @@ export default function ChatBox() {
         })
         .then((data) => {
             setFriends(data);
+            console.log("Fetched chat list data:::::::::::::::::::::", data);
             const AllMessagesCount = data.filter(
                 (item:FriendInterface) => item.messagesCount > 0
             ).length;
@@ -518,7 +518,12 @@ export default function ChatBox() {
                                 >
                                     <div className="relative">
                                         <Avatar className="h-8 w-8">
-                                            <AvatarImage src={friend.icon} alt={friend.username} />
+
+                                            {/* <AvatarImage src={friend.icon} alt={friend.username} /> */}
+                                            <AvatarImage
+                                                src={friend.icon}
+                                                alt={friend.username}
+                                                />
                                             <AvatarFallback>
                                                 {friend.username?.[0]?.toUpperCase()}
                                             </AvatarFallback>

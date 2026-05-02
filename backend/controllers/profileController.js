@@ -3,12 +3,11 @@ import { io } from "../index.js"; // make sure this points to the socket.io inst
 import { makeNotification } from "./notifications.js";
 
 export const addProfileView = async (req, res) => {
-
   try {
     const { viewedId } = req.body;
     const viewerId = req.user.id;
 
-    makeNotification('PROFILE_VIEW', viewerId, viewedId);
+    makeNotification("PROFILE_VIEW", viewerId, viewedId);
 
     if (viewerId === viewedId) {
       return res.status(400).json({ message: "Cannot view your own profile" });
@@ -125,10 +124,8 @@ export const addProfileLike = async (req, res) => {
       };
 
       // Notify profile owner in realtime
-      if (isConnected)
-        makeNotification('MATCH', likerId, likedId);
-      else
-        makeNotification('LIKE', likerId, likedId);
+      if (isConnected) makeNotification("MATCH", likerId, likedId);
+      else makeNotification("LIKE", likerId, likedId);
       const likedUser = await Models.User.findById(likedId);
       if (likedUser?.socketid) {
         io.to(likedUser.socketid).emit("new_profile_like", {
@@ -176,7 +173,7 @@ export const removeProfileLike = async (req, res) => {
     const likerUser = await Models.User.findById(likerId);
     const likedUser = await Models.User.findById(likedId);
 
-    makeNotification('UNLIKE', likerId, likedId);
+    makeNotification("UNLIKE", likerId, likedId);
     if (likedUser?.socketid) {
       // Tell the liked user: "Someone unliked you"
       io.to(likedUser.socketid).emit("profile_status_update", {
@@ -429,13 +426,12 @@ export const checkReportStatus = async (req, res) => {
 
     const existingReport = await Models.Report.filter({
       reporter_id: reporterId,
-      reported_user_id: reportedUserId
+      reported_user_id: reportedUserId,
     });
 
-    res.json({ 
-      hasReported: existingReport.length > 0 
+    res.json({
+      hasReported: existingReport.length > 0,
     });
-
   } catch (error) {
     res.status(500).json({ error: "Server error" });
   }
@@ -443,29 +439,28 @@ export const checkReportStatus = async (req, res) => {
 
 export const blockUser = async (req, res) => {
   try {
-      const blockerId = req.user.id;
-      const { blockedId } = req.body;
+    const blockerId = req.user.id;
+    const { blockedId } = req.body;
 
-      // Check if already blocked
-      const existingBlock = await Models.Block.filter({
-          blocker_id: blockerId,
-          blocked_id: blockedId
-      });
+    // Check if already blocked
+    const existingBlock = await Models.Block.filter({
+      blocker_id: blockerId,
+      blocked_id: blockedId,
+    });
 
-      if (existingBlock.length > 0) {
-          return res.status(400).json({ error: "User already blocked" });
-      }
+    if (existingBlock.length > 0) {
+      return res.status(400).json({ error: "User already blocked" });
+    }
 
-      // Create block record
-      await Models.Block.create({
-          blocker_id: blockerId,
-          blocked_id: blockedId
-      });
+    // Create block record
+    await Models.Block.create({
+      blocker_id: blockerId,
+      blocked_id: blockedId,
+    });
 
-      res.json({ success: true, message: "User blocked successfully" });
-
+    res.json({ success: true, message: "User blocked successfully" });
   } catch (error) {
-      res.status(500).json({ error: "Server error" });
+    res.status(500).json({ error: "Server error" });
   }
 };
 
@@ -476,31 +471,33 @@ export const getMutualLikes = async (req, res) => {
 
     // Get users I liked
     const usersILiked = await Models.ProfileLike.filter({
-      likerid: userId
+      likerid: userId,
     });
 
     // Get users who liked me
     const usersWhoLikedMe = await Models.ProfileLike.filter({
-      likedid: userId
+      likedid: userId,
     });
     // Find mutual likes (users who I liked AND liked me back)
     const mutualLikes = [];
-    
+
     for (const myLike of usersILiked) {
       // Check if this user also liked me
-      const theyLikedMe = usersWhoLikedMe.find(theirLike => 
-        theirLike.likerid === myLike.likedid
+      const theyLikedMe = usersWhoLikedMe.find(
+        (theirLike) => theirLike.likerid === myLike.likedid
       );
-      
+
       if (theyLikedMe) {
         mutualLikes.push({
           userId: myLike.likedid, // The user we mutually like each other
           iLikedThemAt: myLike.created_at,
           theyLikedMeAt: theyLikedMe.created_at,
-          connectedSince: new Date(Math.min(
-            new Date(myLike.created_at).getTime(),
-            new Date(theyLikedMe.created_at).getTime()
-          ))
+          connectedSince: new Date(
+            Math.min(
+              new Date(myLike.created_at).getTime(),
+              new Date(theyLikedMe.created_at).getTime()
+            )
+          ),
         });
       }
     }
@@ -510,7 +507,7 @@ export const getMutualLikes = async (req, res) => {
         try {
           const userProfile = await Models.Profile.findById(mutual.userId);
           const user = await Models.User.findById(mutual.userId);
-          
+
           if (!userProfile || !user || user.is_hidden) return null;
 
           // Get avatar
@@ -529,7 +526,9 @@ export const getMutualLikes = async (req, res) => {
             location: userProfile.location,
             avatar_url: avatar_url,
             connectedSince: mutual.connectedSince,
-            isOnline: user.last_seen && (new Date() - new Date(user.last_seen)) < 5 * 60 * 1000
+            isOnline:
+              user.last_seen &&
+              new Date() - new Date(user.last_seen) < 5 * 60 * 1000,
           };
         } catch (error) {
           return null;
@@ -538,15 +537,101 @@ export const getMutualLikes = async (req, res) => {
     );
 
     // Filter out null values
-    const validMutualUsers = mutualUsers.filter(user => user !== null);
+    const validMutualUsers = mutualUsers.filter((user) => user !== null);
 
     res.json({
       success: true,
       mutualUsers: validMutualUsers,
-      count: validMutualUsers.length
+      count: validMutualUsers.length,
     });
-
   } catch (error) {
     res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// export const uploadPhoto = async (req, res) => {
+//   try {
+//     const userId = req.user.id;
+
+//     if (!req.files || req.files.length === 0) {
+//       return res.status(400).json({ error: "No files uploaded" });
+//     }
+
+//     const photoUrls = req.files.map(
+//       (file) => `/uploads/${file.filename}` // ✅ ONLY THIS
+//     );
+
+//     const profile = await Models.Profile.findById(userId);
+
+//     let photos = [];
+
+//     try {
+//       photos = JSON.parse(profile.photos || "[]");
+//     } catch {
+//       photos = [];
+//     }
+
+//     photos = [...photoUrls, ...photos].slice(0, 5); // 🔥 NEW FIRST
+
+//     await Models.Profile.updateById(userId, {
+//       photos: JSON.stringify(photos),
+//       icon: photoUrls[0], // 🔥 newest image = icon
+//     });
+
+//     return res.json({
+//       icon: photos[0],
+//       photos,
+//     });
+//   } catch (err) {
+//     console.error(err);
+//     return res.status(500).json({ error: "Upload failed" });
+//   }
+// };
+
+
+const BASE_URL = process.env.APP_PUBLIC_URL || "https://localhost:443";
+
+export const uploadPhoto = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ error: "No files uploaded" });
+    }
+
+    const photoUrls = req.files.map(
+      (file) => `${BASE_URL}/uploads/${file.filename}` // ✅ FULL URL
+    );
+
+    const profile = await Models.Profile.findById(userId);
+
+    let photos = [];
+
+    try {
+      photos = JSON.parse(profile.photos || "[]");
+    } catch {
+      photos = [];
+    }
+
+    // 🔥 newest first
+    photos = [...photoUrls, ...photos].slice(0, 5);
+
+    await Models.Profile.updateById(userId, {
+      photos: JSON.stringify(photos),
+      icon: photoUrls[0], // ✅ newest image
+    });
+
+    await Models.User.updateById(userId, {
+      icon: photoUrls[0], // ✅ newest image
+    });
+
+    return res.json({
+      icon: photos[0],
+      photos,
+    });
+
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Upload failed" });
   }
 };

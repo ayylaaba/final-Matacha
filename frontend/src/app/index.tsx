@@ -15,6 +15,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import io from "socket.io-client";
 import VideoCallComponent from "@/components/VideoCall/VideoCallComponent";
 
+import { getImageUrl } from "@/utils/getImageUrl";
+
+
 interface MessageNotificationInterface {
     id: number
     userId: number
@@ -85,6 +88,7 @@ export function ProfileAvatar({ id, username, imageUrl }: ProfileProps) {
             <Avatar className="h-10 w-10">
                 <Link href={`/profile/${id}`}>
                     <AvatarImage src={imageUrl} alt={username} />
+                    
                 </Link>
                 <AvatarFallback className="bg-primary/10 text-primary font-semibold">
                     {initials}
@@ -114,7 +118,8 @@ function TopNavbar({ this_user, profileIcon }: { this_user: any | null; profileI
             <ProfileAvatar
                 id={this_user?.id}
                 username={`${this_user?.firstname ?? ""} ${this_user?.lastname ?? ""}`}
-                imageUrl={this_user?.icon || profileIcon}
+                imageUrl={this_user?.icon}
+                // imageUrl={`${this_user?.icon}?t=${Date.now()}`}
             />
         </div>
     )
@@ -158,6 +163,25 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
     const router = useRouter(); // Initialize the router
 
     useEffect(() => {
+        const handleProfileUpdate = (event: any) => {
+          const newIcon = event.detail?.icon;
+      
+          if (!newIcon) return;
+      
+          setthis_user((prev: any) => ({
+            ...prev,
+            icon: newIcon,
+          }));
+        };
+      
+        window.addEventListener("profileUpdated", handleProfileUpdate);
+      
+        return () => {
+          window.removeEventListener("profileUpdated", handleProfileUpdate);
+        };
+      }, []);
+
+    useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const userIdFromUrl = params.get("userId");
 
@@ -181,13 +205,6 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
         const checkProfileStatus = async () => {
             try {
                 setIsCheckingProfile(true); // ✅ Start loading
-                // const userId = localStorage.getItem('userId');
-
-                // if (!userId) {
-                //     router.push('/login');
-                //     setIsCheckingProfile(false);
-                //     return;
-                // }
 
                 let userId = localStorage.getItem("userId");
 
@@ -234,21 +251,49 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
         checkProfileStatus();
     }, [path, router]);
     const NewNotificationtoast = (data: NotificationInterface) => {
-        toast(
-            <div className="flex justify-between items-start gap-3">
-                {/* Avatar / Icon */}
-                <Image
-                    height={48}
-                    width={48}
-                    alt="User avatar"
-                    className="w-12 h-12 rounded-full"
-                    src={data.from_icon}
-                />
+        console.log("Preparing to show notification toast with data:", data);
+        console.log("Resolved icon URL:", getImageUrl(data.from_icon));
+        const imageUrl = getImageUrl(data.from_icon);
 
-                {/* Content */}
-                <div className="flex-1">
-                    <h4 className="font-semibold text-lg">{data.type}</h4>
-                    <span className="font-medium">{data.from_username}</span>
+        // toast(
+        //     <div className="flex justify-between items-start gap-3">
+        //         {/* Avatar / Icon */}
+        //         {/* <Image */}
+        //         <img
+        //             height={48}
+        //             width={48}
+        //             alt="testUser"
+        //             className="w-12 h-12 rounded-full object-cover"
+        //             src={getImageUrl(data.from_icon) || "/default-avatar.png"}
+        //             onError={(e) => {
+        //                 console.log("❌ TOAST IMAGE ERROR:", data.from_icon);
+        //                 (e.currentTarget as HTMLImageElement).src = "/default-avatar.png";
+        //             }}
+        //         />
+
+        //         {/* Content */}
+        //         <div className="flex-1">
+        //             <h4 className="font-semibold text-lg">{data.type}</h4>
+        //             <span className="font-medium">{data.from_username}</span>
+        //             <p className="text-xs text-gray-500">{data.description}</p>
+        //         </div>
+        //     </div>
+        // );
+        toast(
+            <div className="flex gap-3 items-start">
+                <img
+                    src={imageUrl || "/default-avatar.png"}
+                    alt="user"
+                    className="w-12 h-12 rounded-full object-cover"
+                    onError={(e) => {
+                        console.log("❌ IMAGE FAILED:", imageUrl);
+                        (e.currentTarget as HTMLImageElement).src = "/default-avatar.png";
+                    }}
+                />
+    
+                <div>
+                    <h4 className="font-semibold">{data.type}</h4>
+                    <p className="text-sm">{data.from_username}</p>
                     <p className="text-xs text-gray-500">{data.description}</p>
                 </div>
             </div>
@@ -265,7 +310,7 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
                 >
                     {/* Avatar */}
                     <div className="relative h-12 w-12 flex-shrink-0">
-                        <Image
+                        <img
                             src={newMessageNotification.icon}
                             alt={newMessageNotification.username}
                             fill
@@ -393,7 +438,12 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
             socket.on("new-notification", (data) => {
                 console.log("📨 New notification received:", data);
-                setNewNotification(data);
+                // setNewNotification(data);
+                const fixed = {
+                    ...data,
+                    from_icon: getImageUrl(data.from_icon),
+                };
+                setNewNotification(fixed);
             });
 
             socket.on("disconnect", () => {
@@ -407,58 +457,42 @@ const HomeComponents: React.FC<{ children: React.ReactNode }> = ({ children }) =
                     "Authorization": `Bearer ${token}`
                 },
             })
-                .then((response) => {
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! Status: ${response.status}`);
-                    }
-                    return response.json();
-                })
-                // .then((data) => {
-                //     setthis_user(data);
-                //     console.log(data);
-                // })
-                // .then(async (data) => {
-                //     const profileRes = await fetch(`/api/profile/${data.id}`);
-                //     let profileIcon = "";
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(async (data) => {
+                const profileRes = await fetch(`/api/profile/${data.id}`);
+                console.log("User data:", data);
+                console.log("Profile response:", profileRes);
+                console.log("---------------------------------------");
+                let profileIcon = "";
+                const profileUsername = `${data.firstname ?? ""} ${data.lastname ?? ""}`;
 
-                //     if (profileRes.ok) {
-                //         const profileData = await profileRes.json();
-                //         console.log("Profile data:", profileData);
+                if (profileRes.ok) {
+                    const profileData = await profileRes.json();
+                    console.log("✅ Profile data fetched successfully", profileData);
+                    let rawIcon = profileData.icon || profileData.photos?.[0] || "";
+                    rawIcon = rawIcon;
+                    // const cachedIcon = localStorage.getItem("userIcon");
+                    // profileIcon = cachedIcon || rawIcon;
+                    profileIcon = rawIcon;
+                    localStorage.setItem("userIcon", rawIcon);
+                }
 
-                //         profileIcon = profileData.icon || profileData.photos?.[0] || "";
-                //     }
-
-                //     setthis_user({
-                //         ...data,
-                //         icon: profileIcon, // override icon here
-                //     });
-                // })
-                .then(async (data) => {
-                    const profileRes = await fetch(`/api/profile/${data.id}`);
-                    console.log("User data:", data);
-                    console.log("Profile response:", profileRes);
-                    console.log("---------------------------------------");
-                    console.log("---------------------------------------");
-                    console.log("---------------------------------------");
-                    console.log("---------------------------------------");
-                    console.log("---------------------------------------");
-                    let profileIcon = "";
-                    const profileUsername = `${data.firstname ?? ""} ${data.lastname ?? ""}`;
-
-                    if (profileRes.ok) {
-                        const profileData = await profileRes.json();
-                        profileIcon = profileData.icon || profileData.photos?.[0] || "";
-                    }
-
-                    setthis_user({
-                        ...data,
-                        username: profileUsername,
-                        icon: profileIcon,
-                    });
-                })
-                .catch((error) => {
-                    console.error("❌ Fetch error:", error);
+                setthis_user({
+                    ...data,
+                    username: profileUsername,
+                    icon: profileIcon,
                 });
+
+                console.log("===================??? TOPNAV ICON:", this_user?.icon);
+            })
+            .catch((error) => {
+                console.error("❌ Fetch error:", error);
+            });
 
             setSocket(socket);
             fetchNewMessagesCount();

@@ -3,14 +3,16 @@ import Models from "./models/Models.js";
 import routes from "./routes/index.js";
 import dotenv from "dotenv";
 import { createServer } from "http";
+import path from "path";
 import { pool } from './orm/orm.js';
 import { Server } from "socket.io";
 import cookieParser from "cookie-parser";
-import jwt from 'jsonwebtoken';
+import jwt from 'jsonwebtoken'; 
 import { seedUsersIfNeeded } from './seedUsers.js';
 import passport from "./config/passport.js";
 import session from "express-session";
 import oauthRoutes from "./routes/oauth.js";
+import profileRoutes from "./routes/profile.js";
 
 
 dotenv.config();
@@ -18,30 +20,33 @@ const PORT = process.env.EXPRESS_PORT || 8000;
 
 const app = express();
 
+app.use(cookieParser()); // ✅ MUST come before routes
 
-// app.use(express.json());
-// app.use(cookieParser());
-// const server = createServer(app);
-// app.use(express.json({ limit: "50mb" }));
-// app.use(express.urlencoded({ limit: "50mb", extended: true }));
-
-
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
-
-app.use(cookieParser());
-
-const server = createServer(app);
+// app.use("/uploads", express.static("uploads"));
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
 app.use(
-    session({
-      secret: "oauth_secret",
-      resave: false,
-      saveUninitialized: false,
-    })
+  session({
+    secret: "oauth_secret",
+    resave: false,
+    saveUninitialized: false,
+  })
 );
 
 
+app.use(passport.initialize());
+app.use(passport.session());
+
+// 3️⃣ Body parsers (for JSON routes)
+app.use(express.json({ limit: "500mb" }));
+app.use(express.urlencoded({ limit: "500mb", extended: true }));
+
+
+app.use("/api/auth", oauthRoutes);
+app.use("/api/profile", profileRoutes);
+app.use("/api", routes);
+
+const server = createServer(app);
 
 // Initialize socket.io Server
 export const io = new Server(server, { 
@@ -238,12 +243,6 @@ io.on("connection", async (socket) => {
     }
   });
 });
-
-app.use("/api", routes);
-
-app.use(passport.initialize());
-app.use(passport.session());
-app.use("/api/auth", oauthRoutes);
 
 server.listen(PORT, async () => {
   console.log(`🚀 Server running on port ${PORT}`);

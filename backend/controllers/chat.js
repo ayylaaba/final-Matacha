@@ -1,6 +1,29 @@
 import Models from "../models/Models.js";
 import { io } from "../index.js";
 
+const BASE_URL = process.env.APP_PUBLIC_URL || "https://localhost:443";
+
+const formatImage = (icon) => {
+    if (!icon) return null;
+
+    console.log("📸 RAW ICON:", icon);
+
+    // already correct full URL → return it
+    if (icon.startsWith("http://") || icon.startsWith("https://")) {
+        console.log("✅ FULL URL, keep it:", icon);
+        return icon;
+    }
+
+    // ensure it starts with /
+    const cleanPath = icon.startsWith("/") ? icon : `/${icon}`;
+
+    const finalUrl = `${BASE_URL}${cleanPath}`;
+
+    console.log("🛠️ BUILT URL:", finalUrl);
+
+    return finalUrl;
+};
+
 export const GetChatList = async (req, res) => {
     try{
         const this_user_id = req.user.id;
@@ -17,12 +40,17 @@ export const GetChatList = async (req, res) => {
                 const messagesCount = notreadedmessages.length;
                 const isfriend = (await Models.ProfileLike.filter({ likerId: this_user_id, likedId: other_user_id })).length > 0 &&
                                  (await Models.ProfileLike.filter({ likerId: other_user_id, likedId: this_user_id })).length > 0;
+                const BASE_URL = process.env.APP_PUBLIC_URL || "https://localhost:443";
+
                 return {
                     id: other_user.id,
                     username: other_user.username,
                     firstname: other_user.firstname,
                     lastname: other_user.lastname,
-                    icon: other_user.icon,
+                    // icon: other_user.icon
+                    // ? `${BASE_URL}${other_user.icon}`
+                    // : null,
+                    icon: formatImage(other_user.icon),
                     is_active: other_user.is_active,
                     isfriend: isfriend,
                     peerjsid: other_user.peerjsid,

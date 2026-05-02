@@ -1,7 +1,9 @@
 # Use the official Nginx image
 FROM nginx:alpine
 
+# COPY config.conf /etc/nginx/nginx.conf
 COPY config.conf /etc/nginx/nginx.conf
+
 COPY ./ssl/crt.crt /etc/ssl/certs/crt.crt
 COPY ./ssl/key.key /etc/ssl/private/key.key
 

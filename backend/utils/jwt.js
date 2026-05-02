@@ -32,6 +32,7 @@ export const verifyToken = (req, res, next) => {
     next();
   } catch (err) {
     console.error("JWT verification error:");
+    console.error("Error message:", err.message);
     // return res.status(200).json({ 
     //     redirect: true, 
     //     message: "Already logged in", 

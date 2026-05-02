@@ -8,6 +8,29 @@ export const Notification_types = new Map([
   ["PROFILE_VIEW", "View your profile."],
 ]);
 
+const BASE_URL = process.env.APP_PUBLIC_URL || "https://localhost:443";
+
+const formatImage = (icon) => {
+    if (!icon) return null;
+
+    console.log("📸 RAW ICON:", icon);
+
+    // already correct full URL → return it
+    if (icon.startsWith("http://") || icon.startsWith("https://")) {
+        console.log("✅ FULL URL, keep it:", icon);
+        return icon;
+    }
+
+    // ensure it starts with /
+    const cleanPath = icon.startsWith("/") ? icon : `/${icon}`;
+
+    const finalUrl = `${BASE_URL}${cleanPath}`;
+
+    console.log("🛠️ BUILT URL:", finalUrl);
+
+    return finalUrl;
+};
+
 export const makeNotification = async (type, from_user_id, to_user_id) => {
     try {
         // Register Notification to Database
@@ -22,6 +45,9 @@ export const makeNotification = async (type, from_user_id, to_user_id) => {
         const from_user = await Models.User.findById(from_user_id);
         const to_user = await Models.User.findById(to_user_id);
         // Send Notification to Client if he is connected
+
+        const BASE_URL = process.env.APP_PUBLIC_URL || "https://localhost:443";
+
         if (to_user.is_active){
             console.log(`✅ ${to_user_id} is Connected`);
             io.to(to_user.socketid).emit("new-notification", {
@@ -29,7 +55,11 @@ export const makeNotification = async (type, from_user_id, to_user_id) => {
                     type: type,
                     from_userid: from_user.id,
                     from_username: from_user.username,
-                    from_icon: from_user.icon,
+                    // from_icon: from_user.icon,
+                    from_icon: formatImage(from_user.icon),
+                    // from_icon: from_user.icon
+                    // ? `${BASE_URL}${from_user.icon}`
+                    // : null,
                     date: notification.created_at,
                     description: Notification_types.get(type),
                 },
@@ -52,12 +82,13 @@ export const GetNotifications = async (req, res) => {
         const result = await Promise.all(
             notifications.map(async (notification) => {
                 const from_user = await Models.User.findById(notification.from_user_id);
+                const BASE_URL = process.env.APP_PUBLIC_URL || "https://localhost:443";
 
                 return {
                     id: notification.id,
                     from_userid: from_user.id,
                     from_username: from_user.username,
-                    from_icon: from_user.icon,
+                    from_icon: formatImage(from_user.icon),
                     date: notification.created_at,
                     type: notification.type,
                     description: Notification_types.get(notification.type),
@@ -74,100 +105,8 @@ export const GetNotifications = async (req, res) => {
                 has_read: true,
             }
         });
-        // console.log("Notification:::::::::: ", result[0]);
         return res.json(result);
-        // return res.json([
-        //     {
-        //         id: 1,
-        //         type: 'FRIEND_REQUEST',
-        //         description: 'User JohnDoe has sent you a friend request.',
-        //         from_username: 'JohnDoe',
-        //         from_icon: '/1.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: false,
-        //         date: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
-        //     },
-        //     {
-        //         id: 2,
-        //         type: 'LIKE',
-        //         description: 'User JaneSmith liked your profile.',
-        //         from_username: 'JaneSmith',
-        //         from_icon: '/2.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: true,
-        //         date: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
-        //     },
-        //     {
-        //         id: 3,
-        //         type: 'MATCH',
-        //         description: 'You and User AlexJohnson have a new match!',
-        //         from_username: 'AlexJohnson',
-        //         from_icon: '/3.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: false,
-        //         date: new Date(Date.now() - 100 * 60 * 10).toISOString(),
-        //     },
-        //     {
-        //         id: 4,
-        //         type: 'LIKE',
-        //         description: 'User EmilyDavis liked your profile.',
-        //         from_username: 'EmilyDavis',
-        //         from_icon: '/5.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: true,
-        //         date: new Date(Date.now() - 100000 * 60 * 10).toISOString(),
-        //     },
-        //     {
-        //         id: 5,
-        //         type: 'FRIEND_REQUEST',
-        //         description: 'User MichaelBrown has sent you a friend request.',
-        //         from_username: 'MichaelBrown',
-        //         from_icon: '/4.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: false,
-        //         date: new Date(Date.now() - 500000 * 60 * 10).toISOString(),
-        //     },
-        //     {
-        //         id: 6,
-        //         type: 'MATCH',
-        //         description: 'You and User SarahWilson have a new match!',
-        //         from_username: 'SarahWilson',
-        //         from_icon: '/6.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: true,
-        //         date: new Date(Date.now() - 1000000 * 60 * 10).toISOString(),
-        //     },
-        //     {
-        //         id: 7,
-        //         type: 'LIKE',
-        //         description: 'User DavidMartinez liked your profile.',
-        //         from_username: 'DavidMartinez',
-        //         from_icon: '/7.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: false,
-        //         date: new Date(Date.now() - 2000000 * 60 * 10).toISOString(),
-        //     },
-        //     {
-        //         id: 8,
-        //         type: 'FRIEND_REQUEST',
-        //         description: 'User LauraAnderson has sent you a friend request.',
-        //         from_username: 'LauraAnderson',
-        //         from_icon: '/8.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: false,
-        //         date: new Date(Date.now() - 3000000 * 60 * 10).toISOString(),
-        //     },
-        //     {
-        //         id: 9,
-        //         type: 'MATCH',
-        //         description: 'You and User DanielThomas have a new match!',
-        //         from_username: 'DanielThomas',
-        //         from_icon: '/9.jpg',
-        //         to_user_id: this_user_id,
-        //         has_read: true,
-        //         date: new Date(Date.now() - 4000000 * 60 * 10).toISOString(),
-        //     }
-        // ]);
+
     } catch (err) {
         console.error(err);
         return res.status(500).send('Server error');

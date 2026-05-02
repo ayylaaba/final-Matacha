@@ -20,6 +20,8 @@ import { Position } from "@/components/Location/Location";
 import InterestTagSelector from "../../components/Search/InterestTagSelector"
 import { INTERESTS } from "../../components/Search/FilterForm";
 import dynamic from "next/dynamic";
+import PhotoUploader from "@/components/Profile/PhotoUploader";
+
 
 const Location = dynamic(
   () => import("@/components/Location/Location"),
@@ -58,7 +60,8 @@ export default function EditProfilePage() {
   })
 
   const [isEditMode, setIsEditMode] = useState(false);
-  const [photos, setPhotos] = useState<string[]>(["/rose/rose1.jpg", "/rose/rose2.jpg", "/rose/rose3.jpg"])
+  // const [photos, setPhotos] = useState<string[]>(["/rose/rose1.jpg", "/rose/rose2.jpg", "/rose/rose3.jpg"])
+  const [photos, setPhotos] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isCancel, setIsCancel] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -192,33 +195,208 @@ export default function EditProfilePage() {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (files && files.length > 0 && photos.length < 5) {
-      const file = files[0]
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setPhotos([...photos, reader.result as string])
-      }
-      reader.readAsDataURL(file)
+  // const handleSubmit = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   setIsSubmitting(true);
+
+  //   const userId = localStorage.getItem("userId");
+  //   const method = isEditMode ? "PUT" : "POST";
+  //   const url = isEditMode
+  //     ? `/api/profile/update/${userId}`
+  //     : `/api/profile/postProfile`;
+
+  //   try {
+  //     const response = await fetchWithAuth(url, {
+  //       method,
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         authorization: `Bearer ${localStorage.getItem("token")}`,
+  //       },
+  //       body: JSON.stringify({
+  //         email: formData.email,
+  //         firstname: formData.firstname,
+  //         lastname: formData.lastname,
+  //         age: Number(formData.age),
+  //         lat: position?.lat ?? formData.lat,
+  //         lng: position?.lng ?? formData.lng,
+  //         city: position?.city ?? formData.city,
+  //         country: position?.country ?? formData.country,
+  //         gender: formData.gender,
+  //         preferences: formData.preferences,
+  //         interests: selectedTags,
+  //         photos,
+  //         biography: formData.biography,
+  //       }),
+  //     });
+
+  //     // ✅ SUCCESS
+  //     if (response.ok) {
+  //       router.push("/home");
+  //       return;
+  //     }
+
+  //     // ❌ ERROR HANDLING (IMPORTANT PART)
+  //     let errorMsg = "Failed to save profile. Please try again.";
+
+  //     try {
+  //       const data = await response.json();
+
+  //       errorMsg =
+  //         data?.message ||
+  //         data?.error ||
+  //         `Request failed (${response.status})`;
+
+  //       // Optional: nicer messages
+  //       if (data?.error === "DUPLICATE_EMAIL") {
+  //         errorMsg = "This email is already used. Please choose another one.";
+  //       }
+  //     } catch {
+  //       errorMsg = `Request failed (${response.status})`;
+  //     }
+
+  //     setErrorMessage(errorMsg);
+  //     setOpenError(true);
+
+  //   } catch (error) {
+  //     console.error("Error submitting profile:", error);
+
+  //     setErrorMessage("Network error. Please check your connection.");
+  //     setOpenError(true);
+
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // };
+
+  function dataURLtoFile(dataurl: string, filename: string) {
+
+    if (!dataurl.startsWith("data:")) {
+      throw new Error("Not a base64 image");
     }
+  
+    const arr = dataurl.split(",");
+    const mimeMatch = arr[0].match(/:(.*?);/);
+  
+    if (!mimeMatch) {
+      throw new Error("Invalid base64 image");
+    }
+  
+    const mime = mimeMatch[1];
+  
+    const bstr = atob(arr[1]);
+    const n = bstr.length;
+    const u8arr = new Uint8Array(n);
+  
+    for (let i = 0; i < n; i++) {
+      u8arr[i] = bstr.charCodeAt(i);
+    }
+  
+    return new File([u8arr], filename, { type: mime });
   }
 
-  const removePhoto = (index: number) => {
-    setPhotos(photos.filter((_, i) => i !== index))
-  }
+  // const handleSubmit = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   setIsSubmitting(true);
+
+  //   const userId = localStorage.getItem("userId");
+  //   const method = isEditMode ? "PUT" : "POST";
+
+  //   const url = isEditMode
+  //     ? `/api/profile/update/${userId}`
+  //     : `/api/profile/postProfile`;
+
+  //   try {
+
+  //     // STEP 1 — send profile data (without photos)
+  //     const response = await fetchWithAuth(url, {
+  //       method,
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         authorization: `Bearer ${localStorage.getItem("token")}`,
+  //       },
+  //       body: JSON.stringify({
+  //         email: formData.email,
+  //         firstname: formData.firstname,
+  //         lastname: formData.lastname,
+  //         age: Number(formData.age),
+  //         lat: position?.lat ?? formData.lat,
+  //         lng: position?.lng ?? formData.lng,
+  //         city: position?.city ?? formData.city,
+  //         country: position?.country ?? formData.country,
+  //         gender: formData.gender,
+  //         preferences: formData.preferences,
+  //         interests: selectedTags,
+  //         biography: formData.biography,
+  //       }),
+  //     });
+
+  //     if (!response.ok) {
+  //       throw new Error("Profile save failed");
+  //     }
+
+  //     // STEP 2 — upload photos
+  //     if (photos.length > 0) {
+
+  //       const formDataUpload = new FormData();
+
+  //       photos.forEach((photo, index) => {
+
+  //         // only convert if base64
+  //         if (photo.startsWith("data:image")) {
+  //           const file = dataURLtoFile(photo, `photo_${index}.jpg`);
+  //           formDataUpload.append("photos", file);
+  //         }
+
+  //       });
+
+  //       // upload only if new images exist
+  //       if ([...formDataUpload.keys()].length > 0) {
+  //         console.log("Uploading photos...");
+  //         try {
+
+  //           await fetch("/api/profile/uploadPhotos", {
+  //             method: "POST",
+  //             headers: {
+  //               authorization: `Bearer ${localStorage.getItem("token")}`,
+  //             },
+  //             body: formDataUpload,
+  //           });
+  //         } catch (error) {
+  //           console.error("Error uploading photos:", error);
+  //           setErrorMessage("Failed to upload photos. Please try again.");
+  //           setOpenError(true);
+  //       }
+  //     }
+  //     // SUCCESS
+  //     router.push("/home");
+  //   }
+
+  //   } catch (error) {
+
+  //     console.error("Error submitting profile:", error);
+
+  //     setErrorMessage("Failed to save profile. Please try again.");
+  //     setOpenError(true);
+
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
   
     const userId = localStorage.getItem("userId");
+  
     const method = isEditMode ? "PUT" : "POST";
     const url = isEditMode
       ? `/api/profile/update/${userId}`
       : `/api/profile/postProfile`;
   
     try {
+      // ✅ STEP 1 — Save profile data
       const response = await fetchWithAuth(url, {
         method,
         headers: {
@@ -237,50 +415,64 @@ export default function EditProfilePage() {
           gender: formData.gender,
           preferences: formData.preferences,
           interests: selectedTags,
-          photos,
           biography: formData.biography,
         }),
       });
   
-      // ✅ SUCCESS
-      if (response.ok) {
-        router.push("/home");
-        return;
+      if (!response.ok) {
+        throw new Error("Profile save failed");
       }
   
-      // ❌ ERROR HANDLING (IMPORTANT PART)
-      let errorMsg = "Failed to save profile. Please try again.";
+      // ✅ STEP 2 — Upload photos
+      if (photos.length > 0) {
+        const formDataUpload = new FormData();
   
-      try {
-        const data = await response.json();
+        photos.forEach((photo, index) => {
+          if (photo.startsWith("data:image")) {
+            const file = dataURLtoFile(photo, `photo_${index}.jpg`);
+            formDataUpload.append("photos", file);
+          }
+        });
   
-        errorMsg =
-          data?.message ||
-          data?.error ||
-          `Request failed (${response.status})`;
-  
-        // Optional: nicer messages
-        if (data?.error === "DUPLICATE_EMAIL") {
-          errorMsg = "This email is already used. Please choose another one.";
+        if ([...formDataUpload.keys()].length > 0) {
+          await fetch("/api/profile/uploadPhotos", {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+            body: formDataUpload,
+          });
         }
-      } catch {
-        errorMsg = `Request failed (${response.status})`;
       }
   
-      setErrorMessage(errorMsg);
-      setOpenError(true);
+      // ✅ STEP 3 — FETCH UPDATED PROFILE (🔥 KEY FIX)
+      const profileRes = await fetchWithAuth(`/api/profile/${userId}`);
+  
+      let newIcon = "";
+  
+      if (profileRes.ok) {
+        const profileData = await profileRes.json();
+        newIcon = profileData.icon || profileData.photos?.[0] || "";
+      }
+  
+      // ✅ STEP 4 — STORE + TRIGGER UPDATE
+      localStorage.setItem("userIcon", newIcon);
+  
+      window.dispatchEvent(
+        new CustomEvent("profileUpdated", { detail: { icon: newIcon } })
+      );
+  
+      // ✅ STEP 5 — redirect
+      router.push("/home");
   
     } catch (error) {
       console.error("Error submitting profile:", error);
-  
-      setErrorMessage("Network error. Please check your connection.");
+      setErrorMessage("Failed to save profile. Please try again.");
       setOpenError(true);
-  
     } finally {
       setIsSubmitting(false);
     }
   };
-
   const handleCancel = () => {
     setIsCancel(true)
     router.push("/home")
@@ -488,31 +680,17 @@ export default function EditProfilePage() {
       <div className="flex flex-col bg-white rounded-md border border-rose-400 p-10 mx-10 w-[52rem] shadow-md">
         <h2 className="text-xl mb-4 font-medium">Photos</h2>
         <div className="flex flex-wrap gap-4">
-          {photos.map((photo, index) => (
-            <div key={index} className="relative">
-              <Image
-                src={photo}
-                alt={`Photo ${index + 1}`}
-                width={100}
-                height={100}
-                className="w-24 h-24 object-cover rounded-md"
-              />
-              <button
-                type="button"
-                onClick={() => removePhoto(index)}
-                className="absolute top-1 right-1 bg-white rounded-full p-1 hover:bg-gray-100"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
+       
+          {/* Photos */}
+          <div className="flex flex-col bg-white rounded-md border border-rose-400 p-10 mx-10 w-[52rem] shadow-md">
+            <h2 className="text-xl mb-4 font-medium">Photos</h2>
 
-          {photos.length < 5 && (
-            <label className="w-24 h-24 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-md cursor-pointer hover:border-rose-400">
-              <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
-              <Upload className="text-gray-400" />
-            </label>
-          )}
+            <PhotoUploader photos={photos} setPhotos={setPhotos} />
+
+            <p className="text-sm text-gray-400 mt-2">
+              {photos.length}/5 photos uploaded
+            </p>
+          </div>
         </div>
         <p className="text-sm text-gray-400 mt-2">{photos.length}/5 photos uploaded</p>
       </div>

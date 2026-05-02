@@ -631,11 +631,26 @@ export default function ProfilePage() {
               {/* Profile Picture */}
               <div className="relative">
                 <div className="w-40 h-40 rounded-2xl overflow-hidden border-4 border-white shadow-xl">
-                  <Image
+                  {/* <Image
                     src={profile.icon || profile.photos[0]}
                     alt="test"
                     width={160}
                     height={160}
+                    className="object-cover w-full h-full"
+                  /> */}
+                  {/* <Image
+                    src={profile.icon || profile.photos?.[0] || "/rose/rose3.jpg"}
+                    alt="profile"
+                    width={160}
+                    height={160}
+                    className="object-cover w-full h-full"
+                  /> */}
+                  <Image
+                    src={profile.icon || profile.photos?.[0] || "/rose/rose3.jpg"}
+                    alt="profile"
+                    width={160}
+                    height={160}
+                    unoptimized   // 🔥 IMPORTANT
                     className="object-cover w-full h-full"
                   />
                 </div>
@@ -927,10 +942,17 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {profile.photos.map((photo: string, index: number) => (
                     <div key={index} className="relative aspect-square rounded-xl overflow-hidden group cursor-pointer">
+                      {/* <Image
+                        src={photo || "/placeholder.svg"}
+                        alt={`Photo ${index + 1}`}
+                        fill
+                        className="object-cover transition-transform group-hover:scale-110"
+                      /> */}
                       <Image
                         src={photo || "/placeholder.svg"}
                         alt={`Photo ${index + 1}`}
                         fill
+                        unoptimized   // 🔥 ADD HERE TOO
                         className="object-cover transition-transform group-hover:scale-110"
                       />
                       {index === 0 && (
